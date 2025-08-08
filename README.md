@@ -1,8 +1,8 @@
 # OSINT-Tool-Selection-Wizard
 
-OSINT Framework was focussed on gathering information from free tools or resources to help people find free OSINT resources. While browsing through the Framework's website and GitHub page, I found that the number of tools has grown exponentially and to me at least it felt that starting an OSINT investigation shouldn't require navigating through 500+ tools to find the right one. The challenge is around investigators knowing where to begin and this [OSINT Tool Selection Wizard](https://www.blackmoreops.com/?p=26122) solves this with a guided approach that connects you to the perfect tools in minutes.
+OSINT Framework was focussed on gathering information from free tools or resources to help people find free OSINT resources. While browsing through the Framework's website and GitHub page, I found that the number of tools has grown exponentially and to me at least it felt that starting an OSINT investigation shouldn't require navigating through 500+ tools to find the right one. The challenge is around investigators knowing where to begin and this [OSINT Tool Selection Wizard](https://www.blackmoreops.com/introducing-the-osint-tool-selection-wizard/) solves this with a guided approach that connects you to the perfect tools in minutes.
 
-[![OSINT Tool Selection Wizard](https://www.blackmoreops.com/wp-content/uploads/2025/08/Introducing-the-OSINT-Tool-Selection-Wizard-3_3.webp)](https://www.blackmoreops.com/wp-content/uploads/2025/08/Introducing-the-OSINT-Tool-Selection-Wizard-3_3.webp)
+[![OSINT Tool Selection Wizard](https://www.blackmoreops.com/wp-content/uploads/2025/08/Introducing-the-OSINT-Tool-Selection-Wizard-3_3.webp)](https://www.blackmoreops.com/introducing-the-osint-tool-selection-wizard/)
 
 ## How the OSINT Tool Selection Wizard Works
 
@@ -27,6 +27,6 @@ That's it. Enjoy and happy for you to provide feedback.
 ---
 
 **Related Links:**
-- [OSINT Tool Selection Wizard - Full Article](https://www.blackmoreops.com/?p=26122)
+- [OSINT Tool Selection Wizard - Full Article](https://www.blackmoreops.com/introducing-the-osint-tool-selection-wizard/)
 - [OSINT Framework GitHub Repository](https://github.com/lockfale/osint-framework)
 - [OSINT Framework Website](https://osintframework.com/)
