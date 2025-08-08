@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSINT Tool Selection Decision Tree</title>
+    <style>
+        /* Scoped styles to prevent affecting parent website */
+        .osint-decision-tree * { box-sizing: border-box; }
+        .osint-decision-tree { 
+            font-family: Arial, sans-serif; 
+            margin: 0; 
+            padding: 10px; 
+            background: #f5f5f5; 
+            line-height: 1.4; 
+            border-radius: 8px;
+            font-size: 14px;
+            color: #333;
+        }
+        .osint-decision-tree .container { 
+            background: white; 
+            padding: 15px; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1); 
+            width: 100%; 
+            max-width: 100%;
+            margin: 0;
+        }
+        .osint-decision-tree .header { text-align: center; margin-bottom: 20px; }
+        .osint-decision-tree .header h1 { color: #333; margin: 0 0 8px 0; font-size: 1.5em; font-weight: bold; }
+        .osint-decision-tree .header p { margin: 0; color: #666; font-size: 0.9em; }
+        .osint-decision-tree .breadcrumb { background: #f8f9fa; padding: 8px 12px; border-radius: 4px; margin-bottom: 15px; color: #666; font-size: 0.85em; }
+        .osint-decision-tree .progress { background: #e9ecef; height: 3px; border-radius: 2px; margin-bottom: 15px; }
+        .osint-decision-tree .progress-fill { background: #007bff; height: 100%; border-radius: 2px; width: 0%; transition: width 0.3s; }
+        .osint-decision-tree .step { display: none; }
+        .osint-decision-tree .step.active { display: block; }
+        .osint-decision-tree .question { text-align: center; margin-bottom: 20px; }
+        .osint-decision-tree .question h2 { color: #333; margin: 0 0 8px 0; font-size: 1.3em; font-weight: bold; }
+        .osint-decision-tree .question p { margin: 0; color: #666; font-size: 0.9em; }
+        
+        /* Responsive Grid System */
+        .osint-decision-tree .options { 
+            display: grid; 
+            gap: 12px; 
+            margin-bottom: 15px;
+            grid-template-columns: 1fr;
+        }
+        
+        .osint-decision-tree .option { 
+            background: white; 
+            border: 2px solid #e9ecef; 
+            border-radius: 8px; 
+            padding: 15px; 
+            cursor: pointer; 
+            text-align: center; 
+            transition: all 0.2s;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .osint-decision-tree .option:hover { border-color: #007bff; transform: translateY(-1px); }
+        .osint-decision-tree .option.selected { border-color: #007bff; background: #007bff; color: white; }
+        .osint-decision-tree .option-icon { font-size: 1.8em; margin-bottom: 8px; }
+        .osint-decision-tree .option-title { font-weight: bold; margin-bottom: 6px; font-size: 0.95em; }
+        .osint-decision-tree .option-desc { font-size: 0.8em; opacity: 0.8; }
+        
+        .osint-decision-tree .tools { background: #f8f9fa; padding: 15px; border-radius: 6px; margin: 15px 0; }
+        .osint-decision-tree .tool { 
+            background: white; 
+            padding: 12px; 
+            border-left: 4px solid #007bff; 
+            border-radius: 4px; 
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-bottom: 10px;
+        }
+        .osint-decision-tree .tool:hover { transform: translateX(3px); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .osint-decision-tree .tool-name { font-weight: bold; margin-bottom: 4px; font-size: 0.95em; }
+        .osint-decision-tree .tool-desc { font-size: 0.85em; color: #666; margin-bottom: 8px; }
+        .osint-decision-tree .tags { display: flex; gap: 5px; flex-wrap: wrap; }
+        .osint-decision-tree .tag { background: #e9ecef; padding: 2px 6px; border-radius: 8px; font-size: 0.75em; }
+        .osint-decision-tree .tag.free { background: #d4edda; color: #155724; }
+        .osint-decision-tree .tag.paid { background: #f8d7da; color: #721c24; }
+        
+        .osint-decision-tree .buttons { text-align: center; margin-top: 15px; }
+        .osint-decision-tree .btn { 
+            background: #007bff; 
+            color: white; 
+            border: none; 
+            padding: 10px 16px; 
+            border-radius: 5px; 
+            cursor: pointer; 
+            margin: 5px;
+            font-size: 0.9em;
+            min-width: 100px;
+        }
+        .osint-decision-tree .btn:hover { background: #0056b3; }
+        .osint-decision-tree .btn-secondary { background: #6c757d; }
+        
+        .osint-decision-tree .tip { 
+            background: #e7f3ff; 
+            border: 1px solid #b3d9ff; 
+            padding: 12px; 
+            border-radius: 5px; 
+            margin: 12px 0;
+            font-size: 0.9em;
+        }
+        
+        /* Tablet: 2 columns */
+        @media (min-width: 600px) {
+            .osint-decision-tree .options { grid-template-columns: repeat(2, 1fr); }
+            .osint-decision-tree .container { padding: 20px; }
+            .osint-decision-tree .header h1 { font-size: 1.8em; }
+            .osint-decision-tree .question h2 { font-size: 1.5em; }
+        }
+        
+        /* Desktop: 3 columns */
+        @media (min-width: 900px) {
+            .osint-decision-tree .options { grid-template-columns: repeat(3, 1fr); gap: 15px; }
+            .osint-decision-tree .container { padding: 25px; }
+        }
+        
+        /* Large Desktop: max 4 columns */
+        @media (min-width: 1200px) {
+            .osint-decision-tree .options { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+        }
+        
+        /* Mobile specific adjustments */
+        @media (max-width: 599px) {
+            .osint-decision-tree { padding: 5px; }
+            .osint-decision-tree .container { padding: 12px; }
+            .osint-decision-tree .option { padding: 12px; min-height: 100px; }
+            .osint-decision-tree .option-icon { font-size: 1.5em; }
+            .osint-decision-tree .option-title { font-size: 0.9em; }
+            .osint-decision-tree .option-desc { font-size: 0.75em; }
+            .osint-decision-tree .btn { padding: 8px 12px; font-size: 0.85em; min-width: 80px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="osint-decision-tree">
+        <div class="container">
+            <div class="header">
+                <h1>🔍 OSINT Tool Selection Wizard</h1>
+                <p>Smart investigation guidance - Find the right tools for your research</p>
+            </div>
+
+            <div class="breadcrumb" id="osint-breadcrumb">Home</div>
+            <div class="progress"><div class="progress-fill" id="osint-progress"></div></div>
+
+            <!-- Step 1: Investigation Type -->
+            <div class="step active" id="osint-step-1">
+                <div class="question">
+                    <h2>What are you investigating?</h2>
+                    <p>Choose the type of investigation to get started</p>
+                </div>
+                <div class="options">
+                    <div class="option" onclick="osintSelectType('person', this)">
+                        <div class="option-icon">👤</div>
+                        <div class="option-title">Person / Identity</div>
+                        <div class="option-desc">Research individuals, find social profiles</div>
+                    </div>
+                    <div class="option" onclick="osintSelectType('domain', this)">
+                        <div class="option-icon">🌐</div>
+                        <div class="option-title">Website / Domain</div>
+                        <div class="option-desc">Investigate websites, domains, servers</div>
+                    </div>
+                    <div class="option" onclick="osintSelectType('media', this)">
+                        <div class="option-icon">📸</div>
+                        <div class="option-title">Digital Media</div>
+                        <div class="option-desc">Analyse images, videos, documents</div>
+                    </div>
+                    <div class="option" onclick="osintSelectType('location', this)">
+                        <div class="option-icon">📍</div>
+                        <div class="option-title">Location</div>
+                        <div class="option-desc">Geolocate places, map coordinates</div>
+                    </div>
+                    <div class="option" onclick="osintSelectType('business', this)">
+                        <div class="option-icon">🏢</div>
+                        <div class="option-title">Business</div>
+                        <div class="option-desc">Company records, financial data</div>
+                    </div>
+                    <div class="option" onclick="osintSelectType('communication', this)">
+                        <div class="option-icon">📞</div>
+                        <div class="option-title">Communication</div>
+                        <div class="option-desc">Phone, email, messaging platforms</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2: Person Details -->
+            <div class="step" id="osint-step-person">
+                <div class="question">
+                    <h2>What information do you have about this person?</h2>
+                </div>
+                <div class="options">
+                    <div class="option" onclick="osintShowTools('email', this)">
+                        <div class="option-icon">📧</div>
+                        <div class="option-title">Email Address</div>
+                    </div>
+                    <div class="option" onclick="osintShowTools('phone', this)">
+                        <div class="option-icon">📱</div>
+                        <div class="option-title">Phone Number</div>
+                    </div>
+                    <div class="option" onclick="osintShowTools('name', this)">
+                        <div class="option-icon">🏷️</div>
+                        <div class="option-title">Full Name Only</div>
+                    </div>
+                    <div class="option" onclick="osintShowTools('photo', this)">
+                        <div class="option-icon">📸</div>
+                        <div class="option-title">Photo/Image</div>
+                    </div>
+                    <div class="option" onclick="osintShowTools('username', this)">
+                        <div class="option-icon">@</div>
+                        <div class="option-title">Username/Handle</div>
+                    </div>
+                </div>
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="osintGoHome()">🏠 Home</button>
+                    <button class="btn btn-secondary" onclick="osintGoBack()">← Back</button>
+                </div>
+            </div>
+
+            <!-- Step 2: Domain Details -->
+            <div class="step" id="osint-step-domain">
+                <div class="question">
+                    <h2>What type of domain investigation?</h2>
+                </div>
+                <div class="options">
+                    <div class="option" onclick="osintShowTools('whois', this)">
+                        <div class="option-icon">🔍</div>
+                        <div class="option-title">Domain Registration</div>
+                    </div>
+                    <div class="option" onclick="osintShowTools('subdomains', this)">
+                        <div class="option-icon">🌳</div>
+                        <div class="option-title">Subdomains</div>
+                    </div>
+                    <div class="option" onclick="osintShowTools('hosting', this)">
+                        <div class="option-icon">🖥️</div>
+                        <div class="option-title">IP & Hosting</div>
+                    </div>
+                    <div class="option" onclick="osintShowTools('reputation', this)">
+                        <div class="option-icon">⚠️</div>
+                        <div class="option-title">Reputation Check</div>
+                    </div>
+                </div>
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="osintGoHome()">🏠 Home</button>
+                    <button class="btn btn-secondary" onclick="osintGoBack()">← Back</button>
+                </div>
+            </div>
+
+            <!-- Step 2: Media Details -->
+            <div class="step" id="osint-step-media">
+                <div class="question">
+                    <h2>What type of media are you investigating?</h2>
+                </div>
+                <div class="options">
+                    <div class="option" onclick="osintShowTools('images', this)">
+                        <div class="option-icon">🖼️</div>
+                        <div class="option-title">Images / Photos</div>
+                    </div>
+                    <div class="option" onclick="osintShowTools('videos', this)">
+                        <div class="option-icon">🎥</div>
+                        <div class="option-title">Videos</div>
+                    </div>
+                    <div class="option" onclick="osintShowTools('documents', this)">
+                        <div class="option-icon">📄</div>
+                        <div class="option-title">Documents</div>
+                    </div>
+                </div>
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="osintGoHome()">🏠 Home</button>
+                    <button class="btn btn-secondary" onclick="osintGoBack()">← Back</button>
+                </div>
+            </div>
+
+            <!-- Step 2: Location Details -->
+            <div class="step" id="osint-step-location">
+                <div class="question">
+                    <h2>What location information do you have?</h2>
+                </div>
+                <div class="options">
+                    <div class="option" onclick="osintShowTools('coordinates', this)">
+                        <div class="option-icon">📍</div>
+                        <div class="option-title">GPS Coordinates</div>
+                    </div>
+                    <div class="option" onclick="osintShowTools('address', this)">
+                        <div class="option-icon">🏠</div>
+                        <div class="option-title">Street Address</div>
+                    </div>
+                    <div class="option" onclick="osintShowTools('location-image', this)">
+                        <div class="option-icon">🖼️</div>
+                        <div class="option-title">Image of Location</div>
+                    </div>
+                </div>
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="osintGoHome()">🏠 Home</button>
+                    <button class="btn btn-secondary" onclick="osintGoBack()">← Back</button>
+                </div>
+            </div>
+
+            <!-- Step 2: Business Details -->
+            <div class="step" id="osint-step-business">
+                <div class="question">
+                    <h2>What type of business information?</h2>
+                </div>
+                <div class="options">
+                    <div class="option" onclick="osintShowTools('company', this)">
+                        <div class="option-icon">🏢</div>
+                        <div class="option-title">Company Records</div>
+                    </div>
+                    <div class="option" onclick="osintShowTools('executives', this)">
+                        <div class="option-icon">👥</div>
+                        <div class="option-title">People & Executives</div>
+                    </div>
+                    <div class="option" onclick="osintShowTools('financial', this)">
+                        <div class="option-icon">💰</div>
+                        <div class="option-title">Financial Data</div>
+                    </div>
+                </div>
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="osintGoHome()">🏠 Home</button>
+                    <button class="btn btn-secondary" onclick="osintGoBack()">← Back</button>
+                </div>
+            </div>
+
+            <!-- Step 2: Communication Details -->
+            <div class="step" id="osint-step-communication">
+                <div class="question">
+                    <h2>What communication method?</h2>
+                </div>
+                <div class="options">
+                    <div class="option" onclick="osintShowTools('comm-email', this)">
+                        <div class="option-icon">📧</div>
+                        <div class="option-title">Email Addresses</div>
+                    </div>
+                    <div class="option" onclick="osintShowTools('comm-phone', this)">
+                        <div class="option-icon">📱</div>
+                        <div class="option-title">Phone Numbers</div>
+                    </div>
+                    <div class="option" onclick="osintShowTools('messaging', this)">
+                        <div class="option-icon">💬</div>
+                        <div class="option-title">Messaging Platforms</div>
+                    </div>
+                    <div class="option" onclick="osintShowTools('social', this)">
+                        <div class="option-icon">📱</div>
+                        <div class="option-title">Social Media</div>
+                    </div>
+                </div>
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="osintGoHome()">🏠 Home</button>
+                    <button class="btn btn-secondary" onclick="osintGoBack()">← Back</button>
+                </div>
+            </div>
+
+            <!-- Tools Display -->
+            <div class="step" id="osint-tools">
+                <div class="question">
+                    <h2 id="osint-tools-title">Tools</h2>
+                </div>
+                <div class="tip" id="osint-tools-tip"></div>
+                <div class="tools" id="osint-tools-list"></div>
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="osintGoHome()">🏠 Home</button>
+                    <button class="btn btn-secondary" onclick="osintGoBack()">← Back</button>
+                    <button class="btn" onclick="osintRestart()">New Investigation</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Scoped variables and functions to prevent conflicts
+        let osintCurrentStep = 'osint-step-1';
+        let osintInvestigationType = '';
+        let osintBreadcrumbs = ['Home'];
+        let osintProgress = 0;
+
+        const osintTools = {
+            email: {
+                title: '📧 Email Investigation Tools',
+                tip: 'Start with verification, check breaches, then find associated accounts.',
+                tools: [
+                    { name: 'Hunter.io', url: 'https://hunter.io/', desc: 'Find and verify email addresses', tags: ['free'] },
+                    { name: 'Have I Been Pwned', url: 'https://haveibeenpwned.com/', desc: 'Check if email appears in breaches', tags: ['free'] },
+                    { name: 'Epieos', url: 'https://epieos.com/', desc: 'Google account OSINT investigation', tags: ['free'] },
+                    { name: 'ThatsThem', url: 'https://thatsthem.com/reverse-email-lookup', desc: 'Reverse email lookup', tags: ['free'] }
+                ]
+            },
+            phone: {
+                title: '📱 Phone Number Investigation',
+                tip: 'Start with reverse lookup, then cross-reference with people search.',
+                tools: [
+                    { name: 'TrueCaller', url: 'https://www.truecaller.com/', desc: 'Identify phone numbers and spam status', tags: ['free'] },
+                    { name: 'ThatsThem Phone', url: 'https://thatsthem.com/reverse-phone-lookup', desc: 'Reverse phone lookup', tags: ['free'] },
+                    { name: 'SpyDialer', url: 'https://www.spydialer.com/', desc: 'Free reverse phone lookup', tags: ['free'] }
+                ]
+            },
+            name: {
+                title: '👤 Name-Based Investigation',
+                tip: 'Cast a wide net with multiple people search engines.',
+                tools: [
+                    { name: 'ThatsThem', url: 'https://thatsthem.com/name-address-search', desc: 'Search people by name and location', tags: ['free'] },
+                    { name: 'PeekYou', url: 'https://www.peekyou.com/', desc: 'People search across social networks', tags: ['free'] },
+                    { name: 'Radaris', url: 'https://radaris.com/', desc: 'Comprehensive people directory', tags: ['free'] }
+                ]
+            },
+            photo: {
+                title: '📸 Photo Analysis Tools',
+                tip: 'Try multiple reverse image engines for best coverage.',
+                tools: [
+                    { name: 'Google Images', url: 'https://images.google.com/', desc: 'Reverse image search', tags: ['free'] },
+                    { name: 'TinEye', url: 'https://tineye.com/', desc: 'Reverse image search engine', tags: ['free'] },
+                    { name: 'Yandex Images', url: 'https://yandex.com/images/', desc: 'Russian reverse image search', tags: ['free'] }
+                ]
+            },
+            username: {
+                title: '@ Username Investigation',
+                tip: 'Check username across multiple social platforms.',
+                tools: [
+                    { name: 'Sherlock', url: 'https://github.com/sherlock-project/sherlock', desc: 'Hunt usernames across social networks', tags: ['free'] },
+                    { name: 'WhatsMyName', url: 'https://whatsmyname.app/', desc: 'Username enumeration tool', tags: ['free'] },
+                    { name: 'Namechk', url: 'https://namechk.com/', desc: 'Check username availability', tags: ['free'] }
+                ]
+            },
+            whois: {
+                title: '🔍 Domain Registration Tools',
+                tip: 'Start with basic WHOIS, then explore historical data.',
+                tools: [
+                    { name: 'Who.is', url: 'https://who.is/', desc: 'Domain WHOIS lookup', tags: ['free'] },
+                    { name: 'DomainTools', url: 'https://whois.domaintools.com/', desc: 'Professional domain research', tags: ['paid'] },
+                    { name: 'Domain Dossier', url: 'https://centralops.net/co/DomainDossier.aspx', desc: 'Comprehensive domain investigation', tags: ['free'] }
+                ]
+            },
+            subdomains: {
+                title: '🌳 Subdomain Discovery',
+                tip: 'Find hidden services and applications on the domain.',
+                tools: [
+                    { name: 'FindSubDomains', url: 'https://findsubdomains.com/', desc: 'Discover subdomains', tags: ['free'] },
+                    { name: 'Sublist3r', url: 'https://github.com/aboul3la/Sublist3r', desc: 'Python subdomain enumeration', tags: ['free'] }
+                ]
+            },
+            hosting: {
+                title: '🖥️ IP & Hosting Analysis',
+                tip: 'Understand the infrastructure behind the domain.',
+                tools: [
+                    { name: 'Shodan', url: 'https://www.shodan.io/', desc: 'Search engine for devices', tags: ['paid'] },
+                    { name: 'Censys', url: 'https://censys.io/', desc: 'Internet infrastructure search', tags: ['paid'] },
+                    { name: 'MaxMind', url: 'https://www.maxmind.com/', desc: 'IP geolocation service', tags: ['free'] }
+                ]
+            },
+            reputation: {
+                title: '⚠️ Domain Reputation Check',
+                tip: 'Check if domain is malicious or suspicious.',
+                tools: [
+                    { name: 'VirusTotal', url: 'https://www.virustotal.com/', desc: 'Analyse suspicious URLs', tags: ['free'] },
+                    { name: 'URLVoid', url: 'https://www.urlvoid.com/', desc: 'Website reputation checker', tags: ['free'] }
+                ]
+            }
+        };
+
+        function osintUpdateUI() {
+            document.querySelectorAll('.osint-decision-tree .step').forEach(s => s.classList.remove('active'));
+            document.getElementById(osintCurrentStep).classList.add('active');
+            document.getElementById('osint-breadcrumb').textContent = osintBreadcrumbs.join(' > ');
+            document.getElementById('osint-progress').style.width = osintProgress + '%';
+        }
+
+        function osintSelectType(type, element) {
+            element.classList.add('selected');
+            setTimeout(() => {
+                osintInvestigationType = type;
+                osintCurrentStep = 'osint-step-' + type;
+                osintBreadcrumbs.push(element.querySelector('.option-title').textContent);
+                osintProgress = 50;
+                osintUpdateUI();
+            }, 500);
+        }
+
+        function osintShowTools(toolType, element) {
+            element.classList.add('selected');
+            setTimeout(() => {
+                const toolData = osintTools[toolType];
+                document.getElementById('osint-tools-title').textContent = toolData.title;
+                document.getElementById('osint-tools-tip').innerHTML = '<strong>💡 Tip:</strong> ' + toolData.tip;
+                
+                const toolsList = toolData.tools.map(tool => 
+                    `<div class="tool" onclick="window.open('${tool.url}', '_blank')">
+                        <div class="tool-name">${tool.name}</div>
+                        <div class="tool-desc">${tool.desc}</div>
+                        <div class="tags">${tool.tags.map(tag => `<span class="tag ${tag}">${tag}</span>`).join('')}</div>
+                    </div>`
+                ).join('');
+                
+                document.getElementById('osint-tools-list').innerHTML = toolsList;
+                
+                osintCurrentStep = 'osint-tools';
+                osintBreadcrumbs.push(element.querySelector('.option-title').textContent);
+                osintProgress = 100;
+                osintUpdateUI();
+            }, 500);
+        }
+
+        function osintGoBack() {
+            osintBreadcrumbs.pop();
+            osintProgress -= 50;
+            
+            if (osintCurrentStep === 'osint-tools') {
+                osintCurrentStep = 'osint-step-' + osintInvestigationType;
+            } else if (osintCurrentStep.startsWith('osint-step-')) {
+                osintCurrentStep = 'osint-step-1';
+            }
+            
+            document.querySelectorAll('.osint-decision-tree .option').forEach(o => o.classList.remove('selected'));
+            osintUpdateUI();
+        }
+
+        function osintRestart() {
+            osintCurrentStep = 'osint-step-1';
+            osintInvestigationType = '';
+            osintBreadcrumbs = ['Home'];
+            osintProgress = 0;
+            document.querySelectorAll('.osint-decision-tree .option').forEach(o => o.classList.remove('selected'));
+            osintUpdateUI();
+        }
+    </script>
+</body>
+</html>
